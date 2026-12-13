@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caramel AI · research papers</title>
+<style>
+  :root { --bg:#faf6ec; --card:#ffffff; --ink:#16181d; --mute:#646b78; --line:#e6dfcd; --yellow:#ffdb00; --teal:#004040; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); height:100vh; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 16px; background:var(--yellow); color:var(--ink); font-weight:700; }
+  input { font:inherit; border:1px solid var(--line); border-radius:10px; padding:11px 14px; background:var(--card); width:100%; }
+  [hidden] { display:none !important; }
+  #login { max-width:380px; margin:12vh auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:32px; display:grid; gap:14px; }
+  #login small { color:var(--mute); }
+  #app { display:grid; grid-template-columns:260px 1fr; height:100vh; }
+  aside { border-right:1px solid var(--line); background:var(--card); padding:16px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  aside .chat { padding:9px 10px; border-radius:8px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  aside .chat:hover, aside .chat.on { background:#fff3a8; }
+  aside h1 { font-size:18px; color:var(--teal); }
+  #who { margin-top:auto; color:var(--mute); font-size:14px; }
+  main { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; padding:28px max(24px, calc(50% - 390px)); display:flex; flex-direction:column; gap:16px; }
+  .msg { max-width:640px; white-space:pre-wrap; padding:14px 18px; border-radius:14px; }
+  .human { align-self:flex-end; background:var(--teal); color:#fff; }
+  .ai { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
+  details { margin-top:10px; font-size:14px; color:var(--mute); white-space:normal; }
+  details p { margin-top:6px; }
+  form#ask { display:flex; gap:10px; padding:16px max(24px, calc(50% - 390px)); border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<form id="login">
+  <h2>Caramel AI</h2>
+  <p>Ask questions about AI research papers.</p>
+  <input id="user" placeholder="Username (emma, liam or olivia)" autocomplete="username">
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+  <button>Sign in</button>
+  <small id="error">Demo accounts are listed in auth.py.</small>
+</form>
+
+<div id="app" hidden>
+  <aside>
+    <h1>Caramel AI</h1>
+    <button id="new">＋ New chat</button>
+    <div id="list"></div>
+    <div id="who"></div>
+  </aside>
+  <main>
+    <div id="log"></div>
+    <form id="ask">
+      <input id="q" placeholder="Ask about a paper…" autocomplete="off">
+      <button id="send">Send</button>
+    </form>
+  </main>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let token = sessionStorage.getItem("token"), role = sessionStorage.getItem("role"), user = sessionStorage.getItem("user"), current = null;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { ...options, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token } });
+  if (res.status === 401 && token) { sessionStorage.clear(); location.reload(); }
+  if (!res.ok) throw new Error((await res.json()).detail);
+  return res;
+}
+
+function bubble(kind, text, sources = []) {
+  const box = document.createElement("div");
+  box.className = "msg " + kind;
+  const body = document.createElement("span");
+  body.textContent = text;
+  box.append(body);
+  if (sources.length) addSources(box, sources);
+  $("#log").append(box);
+  box.scrollIntoView({ block: "end" });
+  return { box, body };
+}
+
+function addSources(box, sources) {
+  const answer = box.firstChild.textContent;
+  sources = sources.filter((s) => answer.includes(`[${s.n}]`));   // show only what the answer cites
+  if (!sources.length) return;
+  const d = document.createElement("details");
+  d.innerHTML = "<summary>Sources</summary>";
+  for (const s of sources) {
+    const p = document.createElement("p");
+    p.textContent = `[${s.n}] ${s.title}, page ${s.page}`;
+    d.append(p);
+  }
+  box.append(d);
+}
+
+async function loadList() {
+  const chats = await (await api("/conversations")).json();
+  $("#list").replaceChildren(...chats.map((c) => {
+    const item = document.createElement("div");
+    item.className = "chat" + (c.id === current ? " on" : "");
+    item.textContent = c.title;
+    item.onclick = () => open_(c.id);
+    return item;
+  }));
+}
+
+async function open_(id) {
+  current = id;
+  $("#log").replaceChildren();
+  for (const m of await (await api("/conversations/" + id)).json()) bubble(m.role, m.content, m.sources);
+  loadList();
+}
+
+function start() {
+  $("#login").hidden = true;
+  $("#app").hidden = false;
+  $("#who").innerHTML = "";
+  $("#who").append(`${user} · ${role}  `);
+  const out = document.createElement("a");
+  out.href = "#"; out.textContent = "Sign out";
+  out.onclick = () => { sessionStorage.clear(); location.reload(); };
+  $("#who").append(out);
+  loadList();
+}
+
+$("#login").onsubmit = async (e) => {
+  e.preventDefault();
+  const res = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: $("#user").value.trim(), password: $("#pass").value }) });
+  if (!res.ok) { $("#error").textContent = (await res.json()).detail; return; }
+  ({ token, role } = await res.json());
+  user = $("#user").value.trim();
+  sessionStorage.setItem("token", token); sessionStorage.setItem("role", role); sessionStorage.setItem("user", user);
+  start();
+};
+
+$("#new").onclick = () => { current = null; $("#log").replaceChildren(); loadList(); };
+
+$("#ask").onsubmit = async (e) => {
+  e.preventDefault();
+  const question = $("#q").value.trim();
+  if (!question || $("#send").disabled) return;
+  $("#q").value = ""; $("#send").disabled = true;
+  bubble("human", question);
+  const answer = bubble("ai", "Searching the papers…");
+  try {
+    const res = await api("/chat", { method: "POST", body: JSON.stringify({ question, conversation_id: current }) });
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", sources = [], first = true;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n"); buffer = lines.pop();
+      for (const line of lines) {
+        const data = JSON.parse(line);
+        if (data.sources) { sources = data.sources; current = data.conversation_id; continue; }
+        if (first) { answer.body.textContent = ""; first = false; }
+        answer.body.textContent += data.token;
+        answer.box.scrollIntoView({ block: "end" });
+      }
+    }
+    if (sources.length) addSources(answer.box, sources);
+    loadList();
+  } catch (error) {
+    answer.body.textContent = error.message;
+  } finally {
+    $("#send").disabled = false;
+  }
+};
+
+if (token) start();
+</script>
+</body>
+</html>

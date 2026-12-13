@@ -1,0 +1,7 @@
+[
+  {"key": "attention", "arxiv": "1706.03762", "title": "Attention Is All You Need", "published": "June 2017", "min_role": "guest"},
+  {"key": "word2vec", "arxiv": "1301.3781", "title": "Efficient Estimation of Word Representations in Vector Space", "published": "January 2013", "min_role": "guest"},
+  {"key": "memo", "arxiv": "2605.15156v2", "title": "MeMo: Memory as a Model", "published": "May 2026", "min_role": "researcher"},
+  {"key": "rlm", "arxiv": "2512.24601", "title": "Recursive Language Models", "published": "December 2025", "min_role": "researcher"},
+  {"key": "engram", "arxiv": "2601.07372", "title": "Conditional Memory via Scalable Lookup (Engram)", "published": "January 2026", "min_role": "researcher"}
+]

@@ -1,0 +1,138 @@
+Real runs of this project (Apple M4 Max, macOS, local models only).
+ADD_TITLE=0 builds a second table without the title on top of each chunk, to compare.
+
+$ uv run python chunk_demo.py
+
+1. fixed size: 3 chunks
+   |RAG has two halves. First we index the papers once.⏎⏎Then, f|
+   |or every question, we search them. The best passages go to t|
+   |he model.|
+
+2. fixed + overlap: 3 chunks
+   |RAG has two halves. First we index the papers once.⏎⏎Then, f|
+   |once.⏎⏎Then, for every question, we search them. The best p|
+   |hem. The best passages go to the model.|
+
+3. sentences: 3 chunks
+   |RAG has two halves. First we index the papers once.|
+   |Then, for every question, we search them.|
+   |The best passages go to the model.|
+
+4. recursive: 3 chunks
+   |RAG has two halves. First we index the papers once.|
+   |Then, for every question, we search them.|
+   |The best passages go to the model.|
+
+5. tokens: 2 chunks
+   |RAG has two halves. First we index the papers once.⏎⏎Then,|
+   | for every question, we search them. The best passages go to the model.|
+
+$ uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 25 s (embeddinggemma)
+
+$ uv run python eval.py
+12 questions, top 4 chunks, embedding: embeddinggemma
+vector           hit@4 0.83   MRR 0.68
+keyword          hit@4 0.75   MRR 0.44
+hybrid           hit@4 0.92   MRR 0.79
+hybrid + rerank  hit@4 0.92   MRR 0.83
+
+$ ADD_TITLE=0 uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 24 s (embeddinggemma)
+
+$ ADD_TITLE=0 uv run python eval.py
+12 questions, top 4 chunks, embedding: embeddinggemma
+vector           hit@4 0.92   MRR 0.76
+keyword          hit@4 0.67   MRR 0.45
+hybrid           hit@4 0.83   MRR 0.75
+hybrid + rerank  hit@4 0.83   MRR 0.75
+
+$ EMBEDDING=nomic uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 17 s (nomic)
+
+$ EMBEDDING=nomic uv run python eval.py
+12 questions, top 4 chunks, embedding: nomic
+vector           hit@4 0.75   MRR 0.64
+keyword          hit@4 0.75   MRR 0.44
+hybrid           hit@4 0.83   MRR 0.65
+hybrid + rerank  hit@4 0.83   MRR 0.67
+
+$ uv run python check_access.py
+ok  a guest only retrieves the two classic papers
+ok  a researcher cannot read the admin note
+ok  one user cannot open or write to another user's chat
+ok  a forged login token is refused
+all access checks passed
+
+$ uv run python demo.py
+chat model: qwen3.5:4b
+
+QUESTION: What is MeMo, Memory as a Model, a 2026 research paper? Answer in two or three sentences.
+
+--- WITHOUT retrieval ---
+There is no such thing as a "MeMo" or "Memory as a Model" research paper from 2026, as that date has not yet occurred and no academic publication can exist for it. The terms you mentioned likely refer to existing concepts like Memory Networks (a 2015 paper) or the MeMo framework (a 2024 project), but neither matches your specific description of a 2026 publication.
+
+--- WITH retrieval ---
+MeMo (Memory as a Model) is a modular framework introduced in the May 2026 paper that separates knowledge storage from reasoning by using a dedicated MEMORY model trained on new data and an EXECUTIVE model for retrieval and inference [1][3]. This approach combines the strengths of parametric, latent, and non-parametric methods while mitigating issues like catastrophic forgetting and representation coupling to enable flexible, updatable AI systems [2][4].
+   [1] MeMo: Memory as a Model, page 2
+   [2] MeMo: Memory as a Model, page 10
+   [3] MeMo: Memory as a Model, page 2
+   [4] MeMo: Memory as a Model, page 10
+
+FOLLOW-UP: What did it score on NarrativeQA?
+REWRITTEN: What score did MeMo achieve on NarrativeQA?
+MeMo achieved a score of **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [2].
+   [1] MeMo: Memory as a Model, page 24
+   [2] MeMo: Memory as a Model, page 8
+   [3] MeMo: Memory as a Model, page 20
+   [4] MeMo: Memory as a Model, page 25
+
+
+--- more sample questions ---
+$ uv run python ask.py guest "How many attention heads does the Transformer use?"
+The Transformer uses **8** parallel attention layers or heads [1].
+   [1] Attention Is All You Need, page 5
+   [2] Attention Is All You Need, page 9
+   [3] Attention Is All You Need, page 2
+   [4] Attention Is All You Need, page 9
+
+$ uv run python ask.py guest "What is MeMo, memory as a model?"
+I could not find it.
+   [1] Attention Is All You Need, page 2
+   [2] Attention Is All You Need, page 2
+   [3] Efficient Estimation of Word Representations in Vector Space, page 3
+   [4] Attention Is All You Need, page 11
+
+$ uv run python ask.py researcher "What is the next reading group topic?"
+I could not find it.
+   [1] Conditional Memory via Scalable Lookup (Engram), page 17
+   [2] MeMo: Memory as a Model, page 18
+   [3] Conditional Memory via Scalable Lookup (Engram), page 30
+   [4] Conditional Memory via Scalable Lookup (Engram), page 26
+
+$ uv run python ask.py admin "What is the next reading group topic?"
+The next reading-group topic is memory in language models, starting with the MeMo paper [1].
+   [1] HERE AND NOW AI team notes (sample), page 1
+   [2] MeMo: Memory as a Model, page 18
+   [3] Conditional Memory via Scalable Lookup (Engram), page 30
+   [4] Conditional Memory via Scalable Lookup (Engram), page 26
+
+$ uv run python ask.py researcher "What is context rot?"
+Context rot is a phenomenon where the quality of frontier reasoning models degrades steeply as prompts get longer, even within their limited context windows [1].
+   [1] Recursive Language Models, page 1
+   [2] Recursive Language Models, page 11
+   [3] Recursive Language Models, page 21
+   [4] Conditional Memory via Scalable Lookup (Engram), page 12
+
+$ uv run python ask.py researcher "On NarrativeQA with Gemini-3-Flash, what score did the BM25 baseline reach in the MeMo paper?"
+The BM25 baseline reached a score of **27.00%** on NarrativeQA with Gemini-3-Flash [4].
+   [1] MeMo: Memory as a Model, page 22
+   [2] MeMo: Memory as a Model, page 10
+   [3] MeMo: Memory as a Model, page 8
+   [4] MeMo: Memory as a Model, page 8
+
+--- the same answer on the processor alone (graphics chip switched off) ---
+# Apple M4 Max, model qwen3.5:4b-q4_K_M with num_gpu=0, while other heavy jobs were running on the machine.
+CPU-only: first word 71s, full 109s :: 'The Transformer uses 8 parallel attention layers, or heads [1].'
+CPU-only: first word 37s, full 102s :: 'MeMo achieved a score of **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on the NarrativeQA benc'
+# Timings move a lot with machine load; expect answers to be much slower than with a graphics chip.

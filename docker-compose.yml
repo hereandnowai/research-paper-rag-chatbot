@@ -1,0 +1,13 @@
+services:  # one service: Postgres with the pgvector extension
+  db:  # the database
+    image: pgvector/pgvector:pg18  # official pgvector image
+    environment:  # demo login for local use only
+      POSTGRES_USER: rag  # user name
+      POSTGRES_PASSWORD: rag  # password (change it outside your laptop)
+      POSTGRES_DB: rag  # database name
+    ports:  # reachable from your computer only
+      - "127.0.0.1:5440:5432"  # host port 5440
+    volumes:  # keeps chats and vectors after a restart
+      - ragdata:/var/lib/postgresql  # data lives here
+volumes:  # named storage
+  ragdata:  # survives "docker compose down"
