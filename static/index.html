@@ -72,10 +72,20 @@ function bubble(kind, text, sources = []) {
   const body = document.createElement("span");
   body.textContent = text;
   box.append(body);
+  if (kind === "ai") showBold(body);
   if (sources.length) addSources(box, sources);
   $("#log").append(box);
   box.scrollIntoView({ block: "end" });
   return { box, body };
+}
+
+function showBold(el) {                        // turn **bold** into real bold, without using innerHTML
+  el.replaceChildren(...el.textContent.split("**").map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const b = document.createElement("strong");
+    b.textContent = part;
+    return b;
+  }));
 }
 
 function addSources(box, sources) {
@@ -159,6 +169,7 @@ $("#ask").onsubmit = async (e) => {
         answer.box.scrollIntoView({ block: "end" });
       }
     }
+    showBold(answer.body);
     if (sources.length) addSources(answer.box, sources);
     loadList();
   } catch (error) {
