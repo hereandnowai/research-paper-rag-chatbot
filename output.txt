@@ -27,6 +27,86 @@ $ uv run python chunk_demo.py
    |RAG has two halves. First we index the papers once.⏎⏎Then,|
    | for every question, we search them. The best passages go to the model.|
 
+
+$ uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 569 s (qwen3-embedding)
+$ uv run python eval.py
+12 questions, top 4 chunks, embedding: qwen3-embedding
+vector           hit@4 0.83   MRR 0.75
+keyword          hit@4 0.75   MRR 0.44
+hybrid           hit@4 0.92   MRR 0.79
+hybrid + rerank  hit@4 0.83   MRR 0.79
+
+$ ADD_TITLE=0 uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 616 s (qwen3-embedding)
+
+$ ADD_TITLE=0 uv run python eval.py
+12 questions, top 4 chunks, embedding: qwen3-embedding
+vector           hit@4 0.92   MRR 0.81
+keyword          hit@4 0.67   MRR 0.45
+hybrid           hit@4 0.92   MRR 0.75
+hybrid + rerank  hit@4 0.83   MRR 0.79
+
+$ uv run python check_access.py
+ok  a guest only retrieves the two classic papers
+ok  a researcher cannot read the admin note
+ok  one user cannot open or write to another user's chat
+ok  a forged login token is refused
+all access checks passed
+
+$ uv run python demo.py
+chat model: qwen3.5:4b
+QUESTION: What is MeMo, Memory as a Model, a 2026 research paper? Answer in two or three sentences.
+--- WITHOUT retrieval ---
+There is no such thing as a "MeMo" or "Memory as a Model" research paper from 2026, as that date has not yet occurred and no academic publication can exist for it. The terms you mentioned likely refer to existing concepts like Memory Networks (a 2015 paper) or the MeMo framework (a 2024 project), but neither matches your specific description of a 2026 publication.
+--- WITH retrieval ---
+MeMo (Memory as a Model) is a modular framework introduced in the May 2026 paper that separates knowledge storage from reasoning by using a dedicated MEMORY model trained on new data and an EXECUTIVE model for retrieval and inference [1]. Unlike other methods, it avoids catastrophic forgetting by keeping the executive model's parameters unchanged while offering plug-and-play integration with any LLM, including closed-source models [3]. This architecture combines the strengths of parametric, latent, and non-parametric approaches to provide flexible, updatable, and knowledge-aware AI systems [2].
+   [1] MeMo: Memory as a Model, page 2
+   [2] MeMo: Memory as a Model, page 10
+   [3] MeMo: Memory as a Model, page 2
+   [4] MeMo: Memory as a Model, page 4
+FOLLOW-UP: What did it score on NarrativeQA?
+REWRITTEN: What score did MeMo achieve on NarrativeQA?
+MeMo achieved a score of **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [2].
+   [1] MeMo: Memory as a Model, page 24
+   [2] MeMo: Memory as a Model, page 8
+   [3] MeMo: Memory as a Model, page 19
+   [4] MeMo: Memory as a Model, page 25
+
+$ uv run python ask.py guest "What is MeMo, memory as a model?"
+I could not find it.
+   [1] Attention Is All You Need, page 2
+   [2] Attention Is All You Need, page 2
+   [3] Efficient Estimation of Word Representations in Vector Space, page 3
+   [4] Attention Is All You Need, page 10
+
+$ uv run python ask.py researcher "What is context rot?"
+Context rot is a phenomenon where the quality of frontier reasoning models degrades steeply as prompts get longer, even within their limited context windows [1]. It is illustrated in Figure 1, showing that performance suffers as input length increases [1].
+   [1] Recursive Language Models, page 1
+   [2] Recursive Language Models, page 11
+   [3] Recursive Language Models, page 34
+   [4] Recursive Language Models, page 21
+
+$ uv run python ask.py researcher "What did MeMo score on NarrativeQA?"
+MeMo scored **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [1].
+   [1] MeMo: Memory as a Model, page 8
+   [2] MeMo: Memory as a Model, page 24
+   [3] MeMo: Memory as a Model, page 20
+   [4] MeMo: Memory as a Model, page 25
+
+$ uv run python ask.py researcher "On NarrativeQA with Gemini-3-Flash, what score did the BM25 baseline reach in the MeMo paper?"
+The BM25 baseline reached a score of **27.00%** on NarrativeQA with Gemini-3-Flash [3].
+   [1] MeMo: Memory as a Model, page 22
+   [2] MeMo: Memory as a Model, page 8
+   [3] MeMo: Memory as a Model, page 8
+   [4] MeMo: Memory as a Model, page 8
+
+$ uv run python -  # cosine similarity test (Qwen3 Embedding, 1024 numbers)
+0.80  The model was trained for 3.5 days.
+0.61  Training ran for half a week.
+0.27  Stir the soup, add a pinch of salt, and let it simmer.
+
+--- earlier runs with other embedding models (EMBEDDING=embeddinggemma, EMBEDDING=nomic) ---
 $ uv run python ingest.py
 5 papers + 1 note -> 447 chunks in 25 s (embeddinggemma)
 
@@ -57,79 +137,6 @@ keyword          hit@4 0.75   MRR 0.44
 hybrid           hit@4 0.83   MRR 0.65
 hybrid + rerank  hit@4 0.83   MRR 0.67
 
-$ uv run python check_access.py
-ok  a guest only retrieves the two classic papers
-ok  a researcher cannot read the admin note
-ok  one user cannot open or write to another user's chat
-ok  a forged login token is refused
-all access checks passed
-
-$ uv run python demo.py
-chat model: qwen3.5:4b
-
-QUESTION: What is MeMo, Memory as a Model, a 2026 research paper? Answer in two or three sentences.
-
---- WITHOUT retrieval ---
-There is no such thing as a "MeMo" or "Memory as a Model" research paper from 2026, as that date has not yet occurred and no academic publication can exist for it. The terms you mentioned likely refer to existing concepts like Memory Networks (a 2015 paper) or the MeMo framework (a 2024 project), but neither matches your specific description of a 2026 publication.
-
---- WITH retrieval ---
-MeMo (Memory as a Model) is a modular framework introduced in the May 2026 paper that separates knowledge storage from reasoning by using a dedicated MEMORY model trained on new data and an EXECUTIVE model for retrieval and inference [1][3]. This approach combines the strengths of parametric, latent, and non-parametric methods while mitigating issues like catastrophic forgetting and representation coupling to enable flexible, updatable AI systems [2][4].
-   [1] MeMo: Memory as a Model, page 2
-   [2] MeMo: Memory as a Model, page 10
-   [3] MeMo: Memory as a Model, page 2
-   [4] MeMo: Memory as a Model, page 10
-
-FOLLOW-UP: What did it score on NarrativeQA?
-REWRITTEN: What score did MeMo achieve on NarrativeQA?
-MeMo achieved a score of **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [2].
-   [1] MeMo: Memory as a Model, page 24
-   [2] MeMo: Memory as a Model, page 8
-   [3] MeMo: Memory as a Model, page 20
-   [4] MeMo: Memory as a Model, page 25
-
-
---- more sample questions ---
-$ uv run python ask.py guest "How many attention heads does the Transformer use?"
-The Transformer uses **8** parallel attention layers or heads [1].
-   [1] Attention Is All You Need, page 5
-   [2] Attention Is All You Need, page 9
-   [3] Attention Is All You Need, page 2
-   [4] Attention Is All You Need, page 9
-
-$ uv run python ask.py guest "What is MeMo, memory as a model?"
-I could not find it.
-   [1] Attention Is All You Need, page 2
-   [2] Attention Is All You Need, page 2
-   [3] Efficient Estimation of Word Representations in Vector Space, page 3
-   [4] Attention Is All You Need, page 11
-
-$ uv run python ask.py researcher "What is the next reading group topic?"
-I could not find it.
-   [1] Conditional Memory via Scalable Lookup (Engram), page 17
-   [2] MeMo: Memory as a Model, page 18
-   [3] Conditional Memory via Scalable Lookup (Engram), page 30
-   [4] Conditional Memory via Scalable Lookup (Engram), page 26
-
-$ uv run python ask.py admin "What is the next reading group topic?"
-The next reading-group topic is memory in language models, starting with the MeMo paper [1].
-   [1] HERE AND NOW AI team notes (sample), page 1
-   [2] MeMo: Memory as a Model, page 18
-   [3] Conditional Memory via Scalable Lookup (Engram), page 30
-   [4] Conditional Memory via Scalable Lookup (Engram), page 26
-
-$ uv run python ask.py researcher "What is context rot?"
-Context rot is a phenomenon where the quality of frontier reasoning models degrades steeply as prompts get longer, even within their limited context windows [1].
-   [1] Recursive Language Models, page 1
-   [2] Recursive Language Models, page 11
-   [3] Recursive Language Models, page 21
-   [4] Conditional Memory via Scalable Lookup (Engram), page 12
-
-$ uv run python ask.py researcher "On NarrativeQA with Gemini-3-Flash, what score did the BM25 baseline reach in the MeMo paper?"
-The BM25 baseline reached a score of **27.00%** on NarrativeQA with Gemini-3-Flash [4].
-   [1] MeMo: Memory as a Model, page 22
-   [2] MeMo: Memory as a Model, page 10
-   [3] MeMo: Memory as a Model, page 8
-   [4] MeMo: Memory as a Model, page 8
 
 --- the same answer on the processor alone (graphics chip switched off) ---
 # Apple M4 Max, model qwen3.5:4b-q4_K_M with num_gpu=0, while other heavy jobs were running on the machine.

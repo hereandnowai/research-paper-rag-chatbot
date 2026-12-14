@@ -4,7 +4,7 @@ A small, complete retrieval-augmented generation (RAG) app by **[HERE AND NOW AI
 Ask about AI research papers, including ones published after your language model was trained, and get answers with
 page citations. Everything runs on your own computer with free models.
 
-**What is inside:** recursive chunking · EmbeddingGemma · PostgreSQL + pgvector · hybrid search (meaning + keywords,
+**What is inside:** recursive chunking · Qwen3 Embedding · PostgreSQL + pgvector · hybrid search (meaning + keywords,
 Reciprocal Rank Fusion) · a small re-ranker · role-based access control · chat history in Postgres · LangChain.
 
 ## The papers
@@ -26,13 +26,13 @@ an admin can read.
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Ollama](https://ollama.com/download),
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) (free for personal use and small businesses) and
-[Git](https://git-scm.com/downloads). About 5 GB of free disk space covers the models.
+[Git](https://git-scm.com/downloads). About 9 GB of free disk space covers the models.
 
 ```sh
 git clone https://github.com/hereandnowai/research-paper-rag-chatbot
 cd research-paper-rag-chatbot
 ollama pull qwen3.5:4b          # the model that writes answers
-ollama pull embeddinggemma      # the model that turns text into vectors
+ollama pull qwen3-embedding:8b  # the model that turns text into vectors (same family as the chat model)
 cp .env.example .env            # Windows PowerShell: copy .env.example .env
 docker compose up -d            # PostgreSQL with pgvector on port 5440
 uv sync                         # install the Python packages
@@ -61,12 +61,27 @@ embedding model (each model gets its own table):
 
 ```sh
 CHAT_PROVIDER=ollama      # ollama | openai | gemini
-EMBEDDING=embeddinggemma  # embeddinggemma | nomic | openai | gemini
+EMBEDDING=qwen3-embedding  # qwen3-embedding | qwen3-embedding-4b | qwen3-embedding-0.6b | embeddinggemma | nomic | openai | gemini
 ```
 
-`embeddinggemma` and `nomic` (run `ollama pull nomic-embed-text` first) were tested. The `openai` and `gemini`
+`qwen3-embedding` (the default, 8B, asked for 1024 numbers per vector) was tested, and so were `embeddinggemma` and `nomic`
+(run `ollama pull` for a model before you use it). The `openai` and `gemini`
 switches were only checked without calling the services, so treat them as untested. They need your own API key;
 OpenAI is paid.
+
+### Which models for your computer (our recommendation)
+
+Use an embedding model from the same family as your chat model, and keep all models together under about half of your
+computer's memory. Sizes are Ollama download sizes.
+
+| Your computer | Chat model | Embedding model | Together |
+|---|---|---|---|
+| 16 GB memory | `qwen3.5:4b` (3.3 GB) | `qwen3-embedding:8b` (4.7 GB) | about 8 GB |
+| 16 GB, lighter | `qwen3.5:4b` | `qwen3-embedding:4b` (2.5 GB), `EMBEDDING=qwen3-embedding-4b` | about 6 GB |
+| 8 GB or CPU only | `qwen3.5:2b` (2.7 GB) | `qwen3-embedding:0.6b` (0.64 GB), `EMBEDDING=qwen3-embedding-0.6b` | about 3.3 GB |
+| Gemma family | `gemma4:e2b` (4.6 GB) | `embeddinggemma` (0.62 GB) | about 5.2 GB |
+
+Thinking is turned off in `providers.py`, which keeps answers fast on a CPU. Change the chat model in `config.py`.
 
 ## Try the other pieces
 
@@ -92,5 +107,5 @@ check that restricted roles still get enough results (pgvector's iterative index
 
 ## Licenses
 
-Code: MIT. The papers belong to their authors. The models have their own terms, including the
-[Gemma terms](https://ai.google.dev/gemma/terms) for EmbeddingGemma.
+Code: MIT. The papers belong to their authors. The models have their own terms: Qwen3 Embedding and Qwen 3.5 are
+Apache-2.0, and EmbeddingGemma uses the [Gemma terms](https://ai.google.dev/gemma/terms).

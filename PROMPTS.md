@@ -20,8 +20,9 @@ If you are unsure about a library's current API, read its installed source or of
 ```text
 Create docker-compose.yml for PostgreSQL with the pgvector extension, on port 5440, bound to localhost, with a
 named volume. Create config.py as the single source of truth: chat provider (ollama, openai, gemini), embedding
-model (EmbeddingGemma by default, also nomic-embed-text, OpenAI and Gemini), each with its vector size and the
-query and document prompts that model expects, chunk size, chunk overlap, how many results to keep, roles
+model (Qwen3 Embedding 8B through Ollama by default, asked for 1024 numbers per vector, with Qwen's instruction in
+front of every question and nothing in front of documents; also EmbeddingGemma, nomic-embed-text, OpenAI and Gemini),
+each with its vector size and the query and document prompts that model expects, chunk size, chunk overlap, how many results to keep, roles
 (guest, researcher, admin) and the database URL. Create providers.py that builds the LangChain chat model and
 embedding model from config.py. Use a separate table for each embedding model. Start the database and prove
 the connection works.

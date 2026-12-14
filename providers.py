@@ -30,7 +30,7 @@ def embeddings():  # the model that turns text into numbers
     spec = config.EMBEDDINGS[config.EMBEDDING]  # the chosen model
     if spec["provider"] == "ollama":  # local and free
         from langchain_ollama import OllamaEmbeddings  # Ollama connector
-        inner = OllamaEmbeddings(model=spec["model"])  # runs on your machine
+        inner = OllamaEmbeddings(model=spec["model"], dimensions=spec["size"])  # runs on your machine, vectors of this size
     elif spec["provider"] == "openai":  # OpenAI's API
         from langchain_openai import OpenAIEmbeddings  # OpenAI connector
         inner = OpenAIEmbeddings(model=spec["model"])  # reads OPENAI_API_KEY
