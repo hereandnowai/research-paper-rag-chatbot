@@ -1,32 +1,84 @@
 Real runs of this project (Apple M4 Max, macOS, local models only).
 ADD_TITLE=0 builds a second table without the title on top of each chunk, to compare.
+Default embedding model: qwen3-embedding:0.6b (1024 numbers per vector).
 
-$ uv run python chunk_demo.py
+$ uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 55 s (qwen3-embedding)
 
-1. fixed size: 3 chunks
-   |RAG has two halves. First we index the papers once.⏎⏎Then, f|
-   |or every question, we search them. The best passages go to t|
-   |he model.|
+$ uv run python eval.py
+12 questions, top 4 chunks, embedding: qwen3-embedding
+vector           hit@4 0.92   MRR 0.88
+keyword          hit@4 0.75   MRR 0.44
+hybrid           hit@4 0.83   MRR 0.73
+hybrid + rerank  hit@4 0.83   MRR 0.65
 
-2. fixed + overlap: 3 chunks
-   |RAG has two halves. First we index the papers once.⏎⏎Then, f|
-   |once.⏎⏎Then, for every question, we search them. The best p|
-   |hem. The best passages go to the model.|
+$ uv run python demo.py
+chat model: qwen3.5:4b
+QUESTION: What is MeMo, Memory as a Model, a 2026 research paper? Answer in two or three sentences.
+--- WITHOUT retrieval ---
+There is no such thing as a "MeMo" or "Memory as a Model" research paper from 2026, as that date has not yet occurred and no academic publication can exist for it. The terms you mentioned likely refer to existing concepts like Memory Networks (a 2015 paper) or the MeMo framework (a 2024 project), but neither matches your specific description of a 2026 publication.
+--- WITH retrieval ---
+MeMo (Memory as a Model) is a modular framework introduced in the May 2026 paper that separates knowledge storage from reasoning by using a dedicated MEMORY model trained on new data and an EXECUTIVE model for retrieval and inference [1]. Unlike existing methods, it avoids catastrophic forgetting and representation coupling while enabling plug-and-play integration with any LLM, including closed-source models [3]. This architecture supports efficient updates and scalable knowledge integration across diverse benchmarks [3].
+   [1] MeMo: Memory as a Model, page 2
+   [2] MeMo: Memory as a Model, page 10
+   [3] MeMo: Memory as a Model, page 10
+   [4] MeMo: Memory as a Model, page 4
+FOLLOW-UP: What did it score on NarrativeQA?
+REWRITTEN: What score did MeMo achieve on NarrativeQA?
+MeMo achieved a score of **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [2].
+   [1] MeMo: Memory as a Model, page 24
+   [2] MeMo: Memory as a Model, page 8
+   [3] MeMo: Memory as a Model, page 7
+   [4] MeMo: Memory as a Model, page 20
 
-3. sentences: 3 chunks
-   |RAG has two halves. First we index the papers once.|
-   |Then, for every question, we search them.|
-   |The best passages go to the model.|
+$ uv run python ask.py guest "What is MeMo, memory as a model?"
+Sorry, that information is not available for your account. Please contact your admin if you need access.
 
-4. recursive: 3 chunks
-   |RAG has two halves. First we index the papers once.|
-   |Then, for every question, we search them.|
-   |The best passages go to the model.|
+$ uv run python ask.py researcher "What is context rot?"
+Context rot is a phenomenon where the quality of frontier reasoning models degrades steeply as prompts get longer, even within their limited context windows [1]. It is described as a form of context degradation that affects LLM performance [2].
+   [1] Recursive Language Models, page 1
+   [2] Recursive Language Models, page 11
+   [3] Recursive Language Models, page 21
+   [4] MeMo: Memory as a Model, page 14
 
-5. tokens: 2 chunks
-   |RAG has two halves. First we index the papers once.⏎⏎Then,|
-   | for every question, we search them. The best passages go to the model.|
+$ uv run python ask.py researcher "What did MeMo score on NarrativeQA?"
+MeMo scored **26.85%** with Qwen2.5-32B-Instruct and **53.58%** with Gemini-3-Flash on NarrativeQA [1].
+   [1] MeMo: Memory as a Model, page 8
+   [2] MeMo: Memory as a Model, page 24
+   [3] MeMo: Memory as a Model, page 7
+   [4] MeMo: Memory as a Model, page 20
 
+$ uv run python ask.py researcher "On NarrativeQA with Gemini-3-Flash, what score did the BM25 baseline reach in the MeMo paper?"
+The BM25 baseline reached a score of **27.00%** on NarrativeQA with Gemini-3-Flash [3].
+   [1] MeMo: Memory as a Model, page 22
+   [2] MeMo: Memory as a Model, page 8
+   [3] MeMo: Memory as a Model, page 8
+   [4] MeMo: Memory as a Model, page 8
+
+$ ADD_TITLE=0 uv run python ingest.py
+5 papers + 1 note -> 447 chunks in 37 s (qwen3-embedding)
+
+$ ADD_TITLE=0 uv run python eval.py
+12 questions, top 4 chunks, embedding: qwen3-embedding
+vector           hit@4 0.92   MRR 0.88
+keyword          hit@4 0.67   MRR 0.45
+hybrid           hit@4 0.92   MRR 0.76
+hybrid + rerank  hit@4 0.83   MRR 0.74
+
+$ uv run python -  # cosine similarity test (Qwen3 Embedding 0.6B, 1024 numbers)
+0.69  The model was trained for 3.5 days.
+0.45  Training ran for half a week.
+0.16  Stir the soup, add a pinch of salt, and let it simmer.
+
+$ uv run python check_access.py
+ok  a guest only retrieves the two classic papers
+ok  a researcher cannot read the admin note
+ok  a guest asking about a locked paper is told politely to contact the admin
+ok  one user cannot open or write to another user's chat
+ok  a forged login token is refused
+all access checks passed
+
+--- earlier runs with qwen3-embedding:8b (EMBEDDING=qwen3-embedding-8b) ---
 
 $ uv run python ingest.py
 5 papers + 1 note -> 447 chunks in 569 s (qwen3-embedding)

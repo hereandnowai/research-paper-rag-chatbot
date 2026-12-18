@@ -20,7 +20,7 @@ If you are unsure about a library's current API, read its installed source or of
 ```text
 Create docker-compose.yml for PostgreSQL with the pgvector extension, on port 5440, bound to localhost, with a
 named volume. Create config.py as the single source of truth: chat provider (ollama, openai, gemini), embedding
-model (Qwen3 Embedding 8B through Ollama by default, asked for 1024 numbers per vector, with Qwen's instruction in
+model (Qwen3 Embedding 0.6B through Ollama by default, 1024 numbers per vector, with Qwen's instruction in
 front of every question and nothing in front of documents; also EmbeddingGemma, nomic-embed-text, OpenAI and Gemini),
 each with its vector size and the query and document prompts that model expects, chunk size, chunk overlap, how many results to keep, roles
 (guest, researcher, admin) and the database URL. Create providers.py that builds the LangChain chat model and
@@ -44,7 +44,10 @@ an HNSW index. Print how many chunks were saved. Run it.
 Write retriever.py with: vector search through PGVectorStore; keyword search with Postgres full-text search,
 matching any word of the question; Reciprocal Rank Fusion with k = 60 to merge the two lists; and re-ranking with
 a small cross-encoder from fastembed. Filter by role inside both database queries, so a user can never retrieve a
-chunk their role may not read. Test a guest and a researcher with the same question and show the difference.
+chunk their role may not read. Test a guest and a researcher with the same question and show the difference. Add a small
+locked() check: if the best passage in the whole library (and a real match) is in a paper this role may not read,
+reply politely that the information is not available for this account and to contact the admin, without calling the
+model.
 ```
 
 ## Prompt 4: the answer

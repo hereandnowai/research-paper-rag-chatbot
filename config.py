@@ -17,12 +17,12 @@ CHAT_MODELS = {  # the model that writes the answer
 QWEN_TASK = "Instruct: Given a question about AI research papers, retrieve passages that answer it\nQuery: "  # Qwen's query instruction
 
 EMBEDDINGS = {  # each embedding model has its own size, prompts and table
-    "qwen3-embedding": {"provider": "ollama", "model": "qwen3-embedding:8b", "size": 1024,  # same family as our Qwen chat model
+    "qwen3-embedding": {"provider": "ollama", "model": "qwen3-embedding:0.6b", "size": 1024,  # same family as our Qwen chat model, 639 MB
                         "query": QWEN_TASK, "doc": ""},  # instruction on questions only, as Qwen's model card says
-    "qwen3-embedding-4b": {"provider": "ollama", "model": "qwen3-embedding:4b", "size": 1024,  # lighter: 16 GB computers
+    "qwen3-embedding-4b": {"provider": "ollama", "model": "qwen3-embedding:4b", "size": 1024,  # bigger option: 2.5 GB
                            "query": QWEN_TASK, "doc": ""},  # same prompts
-    "qwen3-embedding-0.6b": {"provider": "ollama", "model": "qwen3-embedding:0.6b", "size": 1024,  # smallest: 8 GB or CPU only
-                             "query": QWEN_TASK, "doc": ""},  # same prompts
+    "qwen3-embedding-8b": {"provider": "ollama", "model": "qwen3-embedding:8b", "size": 1024,  # biggest option: 4.7 GB
+                           "query": QWEN_TASK, "doc": ""},  # same prompts
     "embeddinggemma": {"provider": "ollama", "model": "embeddinggemma", "size": 768,  # small, open-weight
                        "query": "task: search result | query: ", "doc": "title: none | text: "},  # its prompts
     "nomic": {"provider": "ollama", "model": "nomic-embed-text", "size": 768,  # open source

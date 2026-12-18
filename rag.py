@@ -8,6 +8,8 @@ import providers, retriever  # models and search
 llm = providers.chat_model()  # the chat model from config.py
 PUBLISHED = {p["key"]: p["published"] for p in json.loads(Path("papers.json").read_text())}  # when each paper came out
 NOT_FOUND = "I couldn't find that in the papers you have access to."  # honest answer
+LOCKED = ("Sorry, that information is not available for your account. "  # polite: the answer is on a shelf
+          "Please contact your admin if you need access.")  # this role may not read
 
 REWRITE = ChatPromptTemplate.from_messages([  # turns a follow-up into a full question
     ("system", "You rewrite questions. Never answer them. Replace words like it, they or that with what they "  # rule
@@ -32,6 +34,8 @@ def standalone(question, history):  # "what about its score?" -> a full question
 
 def answer(question, role, history):  # returns (sources, stream of text)
     query = standalone(question, history)  # fix follow-ups first
+    if retriever.locked(query, role):  # the best match is in a paper this role may not read
+        return [], iter([LOCKED])  # say so politely; the model never sees that paper
     found = retriever.retrieve(query, role)  # role-filtered search
     sources = [{"n": i, "title": d.metadata["title"], "page": d.metadata["page"], "score": s,  # for the citations
                 "published": PUBLISHED.get(d.metadata["paper"], ""),  # the date helps the model

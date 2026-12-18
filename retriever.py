@@ -14,11 +14,11 @@ def vector_search(question, level):  # search by meaning
 
 def keyword_search(question, level):  # search by exact words
     words = " or ".join(re.findall(r"\w+", question))  # any of the words may match
-    rows = db.sql(f"""SELECT content, paper, title, page FROM {config.TABLE}
+    rows = db.sql(f"""SELECT content, paper, title, page, min_role FROM {config.TABLE}
                       WHERE min_role <= %s AND to_tsvector('english', content) @@ websearch_to_tsquery('english', %s)
                       ORDER BY ts_rank_cd(to_tsvector('english', content), websearch_to_tsquery('english', %s)) DESC
                       LIMIT %s""", (level, words, words, config.SEARCH_K))  # same role filter, in SQL
-    return [Document(c, metadata={"paper": p, "title": t, "page": n}) for c, p, t, n in rows]  # as Documents
+    return [Document(c, metadata={"paper": p, "title": t, "page": n, "min_role": r}) for c, p, t, n, r in rows]  # as Documents
 
 
 def fuse(*rankings, k=60):  # Reciprocal Rank Fusion
@@ -40,3 +40,11 @@ def retrieve(question, role):  # the whole retrieval step
     level = config.ROLES[role]  # what this user may read
     fused = fuse(vector_search(question, level), keyword_search(question, level))  # two searches, one list
     return rerank(question, fused) if fused else []  # the best few
+
+
+def locked(question, role):  # is the best answer on a shelf this role may not read?
+    level, top = config.ROLES[role], max(config.ROLES.values())  # this user, and everything
+    if level == top:  # admins can read every paper
+        return False  # nothing is locked
+    best = retrieve(question, "admin")[:1]  # the best passage in the whole library
+    return bool(best) and best[0][0] > 0.5 and best[0][1].metadata["min_role"] > level  # a real match, on a locked shelf

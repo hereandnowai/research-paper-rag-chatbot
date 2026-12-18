@@ -26,13 +26,13 @@ an admin can read.
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Ollama](https://ollama.com/download),
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) (free for personal use and small businesses) and
-[Git](https://git-scm.com/downloads). About 9 GB of free disk space covers the models.
+[Git](https://git-scm.com/downloads). About 5 GB of free disk space covers the models.
 
 ```sh
 git clone https://github.com/hereandnowai/research-paper-rag-chatbot
 cd research-paper-rag-chatbot
 ollama pull qwen3.5:4b          # the model that writes answers
-ollama pull qwen3-embedding:8b  # the model that turns text into vectors (same family as the chat model)
+ollama pull qwen3-embedding:0.6b  # the model that turns text into vectors (same family as the chat model, 639 MB)
 cp .env.example .env            # Windows PowerShell: copy .env.example .env
 docker compose up -d            # PostgreSQL with pgvector on port 5440
 uv sync                         # install the Python packages
@@ -48,6 +48,10 @@ Open <http://127.0.0.1:8000>.
 | `liam` | `research123` | all five papers |
 | `olivia` | `admin123` | all five papers and the team note |
 
+If the best answer to a question sits in a paper your role may not read, Caramel AI says so politely: "Sorry, that
+information is not available for your account. Please contact your admin if you need access." The model never sees
+that paper.
+
 These are demo accounts written in the code. Use a real identity provider for anything real.
 
 Logins are signed with `SECRET_KEY`. Leave it unset and a random key is made at every start, so you sign in again after
@@ -61,10 +65,10 @@ embedding model (each model gets its own table):
 
 ```sh
 CHAT_PROVIDER=ollama      # ollama | openai | gemini
-EMBEDDING=qwen3-embedding  # qwen3-embedding | qwen3-embedding-4b | qwen3-embedding-0.6b | embeddinggemma | nomic | openai | gemini
+EMBEDDING=qwen3-embedding  # qwen3-embedding (0.6B) | qwen3-embedding-4b | qwen3-embedding-8b | embeddinggemma | nomic | openai | gemini
 ```
 
-`qwen3-embedding` (the default, 8B, asked for 1024 numbers per vector) was tested, and so were `embeddinggemma` and `nomic`
+`qwen3-embedding` (the default, the 0.6B model, 1024 numbers per vector) was tested, and so were the 8B model, `embeddinggemma` and `nomic`
 (run `ollama pull` for a model before you use it). The `openai` and `gemini`
 switches were only checked without calling the services, so treat them as untested. They need your own API key;
 OpenAI is paid.
@@ -72,13 +76,14 @@ OpenAI is paid.
 ### Which models for your computer (our recommendation)
 
 Use an embedding model from the same family as your chat model, and keep all models together under about half of your
-computer's memory. Sizes are Ollama download sizes.
+computer's memory. The small 0.6B embedding model already makes the 1024 numbers we store, so bigger ones are optional.
+Sizes are Ollama download sizes.
 
 | Your computer | Chat model | Embedding model | Together |
 |---|---|---|---|
-| 16 GB memory | `qwen3.5:4b` (3.3 GB) | `qwen3-embedding:8b` (4.7 GB) | about 8 GB |
-| 16 GB, lighter | `qwen3.5:4b` | `qwen3-embedding:4b` (2.5 GB), `EMBEDDING=qwen3-embedding-4b` | about 6 GB |
-| 8 GB or CPU only | `qwen3.5:2b` (2.7 GB) | `qwen3-embedding:0.6b` (0.64 GB), `EMBEDDING=qwen3-embedding-0.6b` | about 3.3 GB |
+| 16 GB memory | `qwen3.5:4b` (3.3 GB) | `qwen3-embedding:0.6b` (0.64 GB, the default) | about 4 GB |
+| 8 GB or CPU only | `qwen3.5:2b` (2.7 GB) | `qwen3-embedding:0.6b` (0.64 GB, the default) | about 3.3 GB |
+| Bigger embedding (optional) | any | `qwen3-embedding:4b` (2.5 GB) or `:8b` (4.7 GB), `EMBEDDING=qwen3-embedding-4b` / `-8b` | |
 | Gemma family | `gemma4:e2b` (4.6 GB) | `embeddinggemma` (0.62 GB) | about 5.2 GB |
 
 Thinking is turned off in `providers.py`, which keeps answers fast on a CPU. Change the chat model in `config.py`.

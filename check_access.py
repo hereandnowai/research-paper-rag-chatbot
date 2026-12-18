@@ -1,7 +1,7 @@
 """check_access.py: check that roles and logins hold. Run: uv run python check_access.py"""
 import base64  # to forge a fake token
 from fastapi.testclient import TestClient  # call the app without a browser
-import app, auth, db, memory, retriever  # our modules
+import app, auth, db, memory, rag, retriever  # our modules
 
 QUESTIONS = ["What is MeMo?", "What is context rot?", "How does Engram work?", "Show me the team notes."]  # probes
 for question in QUESTIONS:  # a guest must only ever see guest papers
@@ -11,6 +11,11 @@ print("ok  a guest only retrieves the two classic papers")  # passed
 
 assert all(d.metadata["paper"] != "team-notes" for _, d in retriever.retrieve("reading group topic", "researcher"))  # notes
 print("ok  a researcher cannot read the admin note")  # passed
+
+sources, reply = rag.answer("What is MeMo, memory as a model?", "guest", [])  # a guest asks about a locked paper
+assert not sources and "".join(reply) == rag.LOCKED  # polite "not available", no passages, no model call
+assert not retriever.locked("hello", "guest")  # small talk is not treated as locked
+print("ok  a guest asking about a locked paper is told politely to contact the admin")  # passed
 
 client = TestClient(app.app)  # the web app
 token = lambda user: {"Authorization": "Bearer " + auth.login(user, auth.USERS[user][0])}  # sign in as a user
